@@ -1,0 +1,116 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Status enum ───────────────────────────────────────────
+// OVERDUE is computed at query time, never stored.
+enum ActionItemStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+}
+
+// ─── User ──────────────────────────────────────────────────
+model User {
+  id                 String    @id @default(uuid())
+  email              String    @unique
+  passwordHash       String    @map("password_hash")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  meetings     Meeting[]
+
+  @@map("users")
+}
+
+// ─── Meeting ───────────────────────────────────────────────
+model Meeting {
+  id           String    @id @default(uuid())
+  userId       String    @map("user_id")
+  title        String
+  participants Json
+  transcript   Json
+  meetingDate  DateTime  @map("meeting_date")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  analysis     Analysis?
+  actionItems  ActionItem[]
+
+  @@index([userId])
+  @@map("meetings")
+}
+
+// ─── Analysis ──────────────────────────────────────────────
+model Analysis {
+  id          String    @id @default(uuid())
+  meetingId   String    @unique @map("meeting_id")
+  summary     Json
+  decisions   Json
+  followUps   Json      @map("follow_ups")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  meeting     Meeting   @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  citations   Citation[]
+  actionItems ActionItem[]
+
+  @@map("analyses")
+}
+
+// ─── ActionItem ────────────────────────────────────────────
+model ActionItem {
+  id          String           @id @default(uuid())
+  meetingId   String           @map("meeting_id")
+  analysisId  String?          @map("analysis_id")
+  task        String           @db.Text
+  assignee    String
+  status      ActionItemStatus @default(PENDING)
+  dueDate     DateTime?        @map("due_date")
+  createdAt   DateTime         @default(now()) @map("created_at")
+
+  meeting     Meeting          @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  analysis    Analysis?        @relation(fields: [analysisId], references: [id], onDelete: SetNull)
+  reminders   ReminderHistory[]
+
+  @@index([meetingId])
+  @@index([analysisId])
+  @@index([status])
+  @@map("action_items")
+}
+
+// ─── Citation ──────────────────────────────────────────────
+model Citation {
+  id           String   @id @default(uuid())
+  analysisId   String   @map("analysis_id")
+  insightType  String   @map("insight_type")
+  insightRefId String   @map("insight_ref_id")
+  timestamp    String
+  speaker      String
+
+  analysis     Analysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+
+  @@index([analysisId])
+  @@map("citations")
+}
+
+// ─── ReminderHistory ───────────────────────────────────────
+model ReminderHistory {
+  id           String   @id @default(uuid())
+  actionItemId String   @map("action_item_id")
+  channel      String
+  status       String
+  sentAt       DateTime @default(now()) @map("sent_at")
+
+  actionItem   ActionItem @relation(fields: [actionItemId], references: [id], onDelete: Cascade)
+
+  @@index([actionItemId])
+  @@map("reminder_history")
+}
