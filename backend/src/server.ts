@@ -2,6 +2,8 @@ import express, { type Request, type Response } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import swaggerUi from 'swagger-ui-express';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
 // Middleware
 import { traceIdMiddleware } from './middleware/traceId.js';
@@ -39,7 +41,7 @@ class Server {
 
     // Security
     this.app.use(helmet());
-    this.app.use(cors());
+    this.app.use(cors({ origin: '*' }));
 
     // Body parsing
     this.app.use(express.json({ limit: '10mb' }));
@@ -47,6 +49,7 @@ class Server {
 
     // Request logging
     this.app.use(requestLogger);
+
   }
 
   /**

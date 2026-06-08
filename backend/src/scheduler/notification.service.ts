@@ -19,10 +19,13 @@ export class NotificationService {
   async send(payload: NotificationPayload): Promise<void> {
     const result = await this.integration.send(payload);
 
+    const messageText = `Reminder: Action item "${payload.task}" for @${payload.assignee} from meeting "${payload.meetingTitle}" is overdue.`;
+
     // Record in reminder_history
     await this.recordHistory(
       payload.actionItemId,
       result.success ? 'sent' : 'failed',
+      messageText
     );
 
     if (!result.success) {
@@ -36,12 +39,13 @@ export class NotificationService {
   /**
    * Write a ReminderHistory record.
    */
-  async recordHistory(actionItemId: string, status: string): Promise<void> {
+  async recordHistory(actionItemId: string, status: string, message: string): Promise<void> {
     await prisma.reminderHistory.create({
       data: {
         actionItemId,
         channel: 'slack',
         status,
+        message,
       },
     });
   }

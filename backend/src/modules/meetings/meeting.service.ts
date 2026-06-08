@@ -35,7 +35,13 @@ export class MeetingService {
             citations: true,
           },
         },
-        actionItems: true,
+        actionItems: {
+          include: {
+            reminders: {
+              orderBy: { sentAt: 'desc' },
+            },
+          },
+        },
       },
     });
 

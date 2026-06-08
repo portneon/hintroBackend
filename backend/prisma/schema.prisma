@@ -107,6 +107,7 @@ model ReminderHistory {
   actionItemId String   @map("action_item_id")
   channel      String
   status       String
+  message      String?  @db.Text
   sentAt       DateTime @default(now()) @map("sent_at")
 
   actionItem   ActionItem @relation(fields: [actionItemId], references: [id], onDelete: Cascade)
